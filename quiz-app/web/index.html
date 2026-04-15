@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; }
+        h2 { color: #555; margin: 20px 0 10px; }
+        input, textarea, button { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #545b62; }
+        .btn-success { background: #28a745; }
+        .btn-success:hover { background: #218838; }
+        .btn-danger { background: #dc3545; }
+        .hidden { display: none; }
+        .quiz-item, .score-item { padding: 15px; margin: 10px 0; background: #f8f9fa; border-radius: 5px; border-left: 4px solid #007bff; }
+        .quiz-item button { width: auto; margin-left: 10px; padding: 8px 15px; }
+        .option { padding: 10px; margin: 5px 0; background: #e9ecef; border-radius: 5px; cursor: pointer; }
+        .option:hover { background: #dee2e6; }
+        .option.selected { background: #007bff; color: white; }
+        .timer { font-size: 24px; color: #dc3545; text-align: center; margin: 20px 0; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #007bff; color: white; }
+        .logout { float: right; width: auto; padding: 8px 15px; background: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- LOGIN VIEW -->
+        <div id="loginView">
+            <h1>📚 Quiz App Login</h1>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="login()">Login</button>
+            <p style="margin-top: 15px; color: #666;">Test accounts: teacher1/pass123, student1/pass123, student2/pass123</p>
+        </div>
+
+        <!-- TEACHER VIEW -->
+        <div id="teacherView" class="hidden">
+            <button class="logout" onclick="logout()">Logout</button>
+            <h1>🧑‍🏫 Teacher Dashboard</h1>
+            <p>Welcome, <strong id="teacherName"></strong>!</p>
+            
+            <button onclick="showMakeQuiz()" style="margin: 20px 0;">➕ Make New Quiz</button>
+            
+            <!-- Create Quiz Form -->
+            <div id="makeQuizForm" class="hidden">
+                <h2>Create New Quiz</h2>
+                <input type="text" id="quizTitle" placeholder="Quiz Title">
+                <button onclick="createQuiz()">Create Quiz</button>
+            </div>
+
+            <!-- Add Questions Form -->
+            <div id="addQuestionsForm" class="hidden">
+                <h2>Add Questions to: <span id="currentQuizTitle"></span></h2>
+                <textarea id="questionText" placeholder="Question" rows="3"></textarea>
+                <input type="text" id="optionA" placeholder="Option A">
+                <input type="text" id="optionB" placeholder="Option B">
+                <input type="text" id="optionC" placeholder="Option C">
+                <input type="text" id="optionD" placeholder="Option D">
+                <select id="correctAnswer" style="width: 100%; padding: 10px; margin: 5px 0;">
+                    <option value="">Select Correct Answer</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                </select>
+                <input type="number" id="timerSeconds" placeholder="Timer (seconds)" min="10" max="300">
+                <button onclick="addQuestion()">Add Question</button>
+                <button class="btn-success" onclick="finishQuiz()">Finish Quiz</button>
+            </div>
+
+            <!-- My Quizzes -->
+            <div id="myQuizzes">
+                <h2>My Quizzes</h2>
+                <div id="quizzesList"></div>
+            </div>
+
+            <!-- Quiz Stats -->
+            <div id="quizStats" class="hidden">
+                <button class="btn-secondary" onclick="backToQuizzes()">← Back to Quizzes</button>
+                <h2 id="statsQuizTitle"></h2>
+                <h3>Top Student Scores</h3>
+                <table id="topScoresTable">
+                    <thead><tr><th>Student</th><th>Score</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- STUDENT VIEW -->
+        <div id="studentView" class="hidden">
+            <button class="logout" onclick="logout()">Logout</button>
+            <h1>👩‍🎓 Student Dashboard</h1>
+            <p>Welcome, <strong id="studentName"></strong>!</p>
+            
+            <h2>Available Quizzes</h2>
+            <div id="availableQuizzes"></div>
+        </div>
+
+        <!-- TAKE QUIZ VIEW -->
+        <div id="takeQuizView" class="hidden">
+            <button class="btn-secondary" onclick="backToStudentView()">← Back to Quizzes</button>
+            <h2 id="quizTitleDisplay"></h2>
+            <div class="timer" id="timer">Time: <span id="timeLeft">0</span>s</div>
+            <div id="questionDisplay"></div>
+            <button class="btn-success" onclick="nextQuestion()">Next Question</button>
+            <button id="submitQuizBtn" class="btn-success hidden" onclick="submitQuiz()">Submit Quiz</button>
+        </div>
+
+        <!-- QUIZ RESULTS VIEW -->
+        <div id="resultsView" class="hidden">
+            <h2>Quiz Complete! 🎉</h2>
+            <h1 id="finalScore" style="text-align: center; color: #28a745; margin: 30px 0;"></h1>
+            <button onclick="backToStudentView()">Back to Quizzes</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentQuizId = null;
+        let quizQuestions = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let timerInterval = null;
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `username=${username}&password=${password}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentUser = data;
+                    document.getElementById('loginView').classList.add('hidden');
+                    if (data.role === 'teacher') {
+                        document.getElementById('teacherName').textContent = data.username;
+                        document.getElementById('teacherView').classList.remove('hidden');
+                        loadTeacherQuizzes();
+                    } else {
+                        document.getElementById('studentName').textContent = data.username;
+                        document.getElementById('studentView').classList.remove('hidden');
+                        loadStudentQuizzes();
+                    }
+                } else {
+                    alert('Invalid credentials!');
+                }
+            });
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('teacherView').classList.add('hidden');
+            document.getElementById('studentView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        function showMakeQuiz() {
+            document.getElementById('makeQuizForm').classList.remove('hidden');
+        }
+
+        function createQuiz() {
+            const title = document.getElementById('quizTitle').value;
+            if (!title) { alert('Enter quiz title!'); return; }
+
+            fetch('/api/teacher/createquiz', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `teacherId=${currentUser.userId}&title=${encodeURIComponent(title)}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentQuizId = data.quizId;
+                    document.getElementById('currentQuizTitle').textContent = title;
+                    document.getElementById('makeQuizForm').classList.add('hidden');
+                    document.getElementById('addQuestionsForm').classList.remove('hidden');
+                    document.getElementById('quizTitle').value = '';
+                }
+            });
+        }
+
+        function addQuestion() {
+            const question = document.getElementById('questionText').value;
+            const optA = document.getElementById('optionA').value;
+            const optB = document.getElementById('optionB').value;
+            const optC = document.getElementById('optionC').value;
+            const optD = document.getElementById('optionD').value;
+            const correct = document.getElementById('correctAnswer').value;
+            const timer = document.getElementById('timerSeconds').value;
+
+            if (!question || !optA || !optB || !optC || !optD || !correct || !timer) {
+                alert('Fill all fields!'); return;
+            }
+
+            fetch('/api/teacher/addquestion', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `quizId=${currentQuizId}&question=${encodeURIComponent(question)}&optionA=${encodeURIComponent(optA)}&optionB=${encodeURIComponent(optB)}&optionC=${encodeURIComponent(optC)}&optionD=${encodeURIComponent(optD)}&correct=${correct}&timer=${timer}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Question added!');
+                    document.getElementById('questionText').value = '';
+                    document.getElementById('optionA').value = '';
+                    document.getElementById('optionB').value = '';
+                    document.getElementById('optionC').value = '';
+                    document.getElementById('optionD').value = '';
+                    document.getElementById('correctAnswer').value = '';
+                    document.getElementById('timerSeconds').value = '';
+                }
+            });
+        }
+
+        function finishQuiz() {
+            document.getElementById('addQuestionsForm').classList.add('hidden');
+            currentQuizId = null;
+            loadTeacherQuizzes();
+            alert('Quiz created successfully!');
+        }
+
+        function loadTeacherQuizzes() {
+            fetch(`/api/teacher/quizzes?teacherId=${currentUser.userId}`)
+            .then(res => res.json())
+            .then(quizzes => {
+                const list = document.getElementById('quizzesList');
+                list.innerHTML = '';
+                quizzes.forEach(quiz => {
+                    const avg = quiz.avgScore ? quiz.avgScore.toFixed(1) : 'N/A';
+                    list.innerHTML += `
+                        <div class="quiz-item">
+                            <strong>${quiz.title}</strong><br>
+                            Questions: ${quiz.questionCount} | Class Average: ${avg}%
+                            <button onclick="viewQuizStats(${quiz.id}, '${quiz.title}')">View Stats</button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function viewQuizStats(quizId, title) {
+            document.getElementById('myQuizzes').classList.add('hidden');
+            document.getElementById('quizStats').classList.remove('hidden');
+            document.getElementById('statsQuizTitle').textContent = title;
+
+            fetch(`/api/teacher/topscores?quizId=${quizId}`)
+            .then(res => res.json())
+            .then(scores => {
+                const tbody = document.querySelector('#topScoresTable tbody');
+                tbody.innerHTML = '';
+                scores.forEach(score => {
+                    tbody.innerHTML += `<tr><td>${score.username}</td><td>${score.score}/${score.total}</td></tr>`;
+                });
+            });
+        }
+
+        function backToQuizzes() {
+            document.getElementById('quizStats').classList.add('hidden');
+            document.getElementById('myQuizzes').classList.remove('hidden');
+        }
+
+        function loadStudentQuizzes() {
+            fetch('/api/student/quizzes')
+            .then(res => res.json())
+            .then(quizzes => {
+                const list = document.getElementById('availableQuizzes');
+                list.innerHTML = '';
+                quizzes.forEach(quiz => {
+                    list.innerHTML += `
+                        <div class="quiz-item">
+                            <strong>${quiz.title}</strong><br>
+                            By: ${quiz.teacher} | Questions: ${quiz.questionCount}
+                            <button onclick="startQuiz(${quiz.id}, '${quiz.title}')">Take Quiz</button>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        function startQuiz(quizId, title) {
+            currentQuizId = quizId; 
+            fetch(`/api/quiz?id=${quizId}`)
+            .then(res => res.json())
+            .then(questions => {
+                if (questions.length === 0) {
+                    alert('This quiz has no questions yet!');
+                    return;
+                }
+                quizQuestions = questions;
+                currentQuestionIndex = 0;
+                userAnswers = [];
+                document.getElementById('studentView').classList.add('hidden');
+                document.getElementById('takeQuizView').classList.remove('hidden');
+                document.getElementById('quizTitleDisplay').textContent = title;
+                showQuestion();
+            });
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= quizQuestions.length) {
+                return;
+            }
+
+            const q = quizQuestions[currentQuestionIndex];
+            const display = document.getElementById('questionDisplay');
+            display.innerHTML = `
+                <h3>Question ${currentQuestionIndex + 1} of ${quizQuestions.length}</h3>
+                <p style="font-size: 18px; margin: 20px 0;">${q.question}</p>
+                <div class="option" onclick="selectOption('A')">A. ${q.optionA}</div>
+                <div class="option" onclick="selectOption('B')">B. ${q.optionB}</div>
+                <div class="option" onclick="selectOption('C')">C. ${q.optionC}</div>
+                <div class="option" onclick="selectOption('D')">D. ${q.optionD}</div>
+            `;
+
+            startTimer(q.timer);
+
+            if (currentQuestionIndex === quizQuestions.length - 1) {
+                document.querySelector('button.btn-success:not(#submitQuizBtn)').classList.add('hidden');
+                document.getElementById('submitQuizBtn').classList.remove('hidden');
+            }
+        }
+
+        function selectOption(option) {
+            document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+            event.target.classList.add('selected');
+            userAnswers[currentQuestionIndex] = option;
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            let timeLeft = seconds;
+            document.getElementById('timeLeft').textContent = timeLeft;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timeLeft').textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function nextQuestion() {
+            clearInterval(timerInterval);
+            if (!userAnswers[currentQuestionIndex]) {
+                userAnswers[currentQuestionIndex] = '';
+            }
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizQuestions.length) {
+                showQuestion();
+            }
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            let score = 0;
+            quizQuestions.forEach((q, i) => {
+                if (userAnswers[i] === q.correct) score++;
+            });
+
+            const quizId = currentQuizId;
+            
+            fetch('/api/student/submitscore', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: `studentId=${currentUser.userId}&quizId=${quizId}&score=${score}&total=${quizQuestions.length}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('takeQuizView').classList.add('hidden');
+                document.getElementById('resultsView').classList.remove('hidden');
+                document.getElementById('finalScore').textContent = `${score} / ${quizQuestions.length}`;
+            });
+        }
+
+        function backToStudentView() {
+            document.getElementById('takeQuizView').classList.add('hidden');
+            document.getElementById('resultsView').classList.add('hidden');
+            document.getElementById('studentView').classList.remove('hidden');
+            document.querySelector('button.btn-success:not(#submitQuizBtn)').classList.remove('hidden');
+            document.getElementById('submitQuizBtn').classList.add('hidden');
+            loadStudentQuizzes();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+cd quiz-app
+javac -cp "lib\json-20230227.jar;lib\mysql-connector-j-9.5.0.jar" -d bin src\*.java
+javac -cp "lib/json-20230227.jar:lib/mysql-connector-j-9.5.0.jar" -d bin src/*.java
+
+
+
+
+CREATE DATABASE IF NOT EXISTS quiz_app;
+USE quiz_app;
+
+-- Users table (teachers + students)
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100),
+    password VARCHAR(100),
+    role ENUM('teacher', 'student')
+);
+
+-- Quizzes table
+CREATE TABLE quizzes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    teacher_id INT,
+    title VARCHAR(255),
+    FOREIGN KEY (teacher_id) REFERENCES users(id)
+);
+
+-- Questions table
+CREATE TABLE questions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    quiz_id INT,
+    question_text TEXT,
+    option_a VARCHAR(255),
+    option_b VARCHAR(255),
+    option_c VARCHAR(255),
+    option_d VARCHAR(255),
+    correct_answer VARCHAR(1),
+    timer_seconds INT,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id)
+);
+
+-- Scores table
+CREATE TABLE scores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT,
+    quiz_id INT,
+    score INT,
+    total_questions INT,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (student_id) REFERENCES users(id),
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id)
+);
+
+-- Sample users
+INSERT INTO users (username, password, role) VALUES
+('teacher1', 'pass123', 'teacher'),
+('student1', 'pass123', 'student'),
+('student2', 'pass123', 'student'),
+('student3', 'pass123', 'student');
+
+-- Sample quiz (created by teacher1 whose id=1)
+INSERT INTO quizzes (teacher_id, title) VALUES
+(1, 'General Knowledge Quiz'),
+(1, 'Basic Math Quiz');
+
+-- Sample questions for Quiz 1
+INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer, timer_seconds) VALUES
+(1, 'What is the capital of France?', 'Berlin', 'Madrid', 'Paris', 'Rome', 'C', 30),
+(1, 'Which planet is closest to the Sun?', 'Venus', 'Mercury', 'Earth', 'Mars', 'B', 30),
+(1, 'What is H2O commonly known as?', 'Salt', 'Sugar', 'Water', 'Oxygen', 'C', 20);
+
+-- Sample questions for Quiz 2
+INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_answer, timer_seconds) VALUES
+(2, 'What is 5 + 3?', '6', '7', '8', '9', 'C', 15),
+(2, 'What is 12 / 4?', '2', '3', '4', '6', 'B', 15),
+(2, 'What is 7 x 6?', '42', '48', '36', '54', 'A', 20);
